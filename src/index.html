@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SentinelQA Demo Store</title>
+  <style>
+    body { font: 16px system-ui, sans-serif; max-width: 760px; margin: 3rem auto; padding: 0 1rem; color: #182230; }
+    h1 { margin-bottom: .25rem; } .muted { color: #526174; }
+    .product { border: 1px solid #cbd5e1; border-radius: 8px; padding: 1rem; margin: 1rem 0; }
+    button { padding: .6rem 1rem; cursor: pointer; } #status { min-height: 1.5rem; margin-top: 1rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>SentinelQA Demo Store</h1>
+    <p class="muted">A deterministic sample application used to exercise UI and API tests.</p>
+    <section aria-labelledby="catalog-heading">
+      <h2 id="catalog-heading">Product catalogue</h2>
+      <div id="products" aria-live="polite">Loading products…</div>
+    </section>
+    <p id="status" role="status"></p>
+  </main>
+  <script>
+    async function loadProducts() {
+      const response = await fetch("/api/products");
+      const data = await response.json();
+      const root = document.querySelector("#products");
+      root.replaceChildren();
+      for (const product of data.items) {
+        const card = document.createElement("article");
+        card.className = "product";
+        const heading = document.createElement("h3");
+        heading.textContent = product.name;
+        const price = document.createElement("p");
+        price.textContent = `$${product.price.toFixed(2)}`;
+        const button = document.createElement("button");
+        button.textContent = `Order ${product.name}`;
+        button.addEventListener("click", async () => {
+          const result = await fetch("/api/orders", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ productId: product.id, quantity: 1 })
+          });
+          const order = await result.json();
+          document.querySelector("#status").textContent =
+            result.ok ? `Order accepted: ${order.orderId}` : order.error;
+        });
+        card.append(heading, price, button);
+        root.append(card);
+      }
+    }
+    loadProducts().catch(() => {
+      document.querySelector("#products").textContent = "Unable to load products.";
+    });
+  </script>
+</body>
+</html>
